@@ -94,6 +94,9 @@ $render_row = static function ( array $package, string $tab ): void {
 		</td>
 		<td data-title="<?php esc_attr_e( '申报品名', 'wc-rf' ); ?>">
 			<?php echo esc_html( (string) $package['declared_name'] ); ?>
+			<?php if ( '' !== trim( (string) ( $package['customer_note'] ?? '' ) ) ) : ?>
+				<div class="wc-rf-fc-table__meta wc-rf-fc-table__note"><?php echo esc_html( (string) $package['customer_note'] ); ?></div>
+			<?php endif; ?>
 		</td>
 		<td data-title="<?php esc_attr_e( '仓储测量', 'wc-rf' ); ?>">
 			<?php if ( $measured ) : ?>

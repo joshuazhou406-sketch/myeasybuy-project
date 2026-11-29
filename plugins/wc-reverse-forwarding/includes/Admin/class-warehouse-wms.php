@@ -312,6 +312,7 @@ class Warehouse_Wms {
 			'tracking_number'  => (string) $row['tracking_number'],
 			'express_company'  => (string) $row['express_company'],
 			'declared_name'    => (string) $row['declared_name'],
+			'customer_note'    => (string) ( $row['customer_note'] ?? '' ),
 			'status'           => (string) $row['status'],
 			'weight'           => (float) $row['weight'],
 			'length'           => (float) $row['length'],

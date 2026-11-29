@@ -14,7 +14,7 @@ defined( 'ABSPATH' ) || exit;
  */
 class Activator {
 
-	public const DB_VERSION        = '1.0.0';
+	public const DB_VERSION        = '1.1.0';
 	public const DB_VERSION_OPTION = 'wc_rf_db_version';
 
 	/**
@@ -102,6 +102,7 @@ class Activator {
 			tracking_number varchar(100) NOT NULL,
 			express_company varchar(100) NOT NULL DEFAULT '',
 			declared_name varchar(255) NOT NULL DEFAULT '',
+			customer_note varchar(200) NOT NULL DEFAULT '',
 			status varchar(32) NOT NULL DEFAULT 'pending',
 			weight decimal(10,3) NOT NULL DEFAULT 0,
 			length decimal(10,2) NOT NULL DEFAULT 0,

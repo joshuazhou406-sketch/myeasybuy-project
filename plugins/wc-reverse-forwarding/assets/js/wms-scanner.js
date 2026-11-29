@@ -78,6 +78,14 @@
 			}
 			if (body) {
 				body.hidden = true;
+				var missNote = body.querySelector('[data-wms-note]');
+				var missRow = body.querySelector('[data-wms-note-row]');
+				if (missNote) {
+					missNote.textContent = '';
+				}
+				if (missRow) {
+					missRow.hidden = true;
+				}
 			}
 			if (unclaimedRow) {
 				unclaimedRow.hidden = false;
@@ -101,6 +109,15 @@
 			body.querySelector('[data-wms-email]').textContent = pkg.user_email || '';
 			body.querySelector('[data-wms-name]').textContent = pkg.declared_name || '';
 			body.querySelector('[data-wms-company]').textContent = pkg.express_company || '';
+			var note = (pkg.customer_note || '').trim();
+			var noteEl = body.querySelector('[data-wms-note]');
+			var noteRow = body.querySelector('[data-wms-note-row]');
+			if (noteEl) {
+				noteEl.textContent = note;
+			}
+			if (noteRow) {
+				noteRow.hidden = !note;
+			}
 		}
 		nameInput.value = pkg.declared_name || '';
 		companyInput.value = pkg.express_company || '';
@@ -143,6 +160,14 @@
 		var hint = owner.querySelector('.wc-rf-wms-owner__hint');
 		if (body) {
 			body.hidden = true;
+			var noteEl = body.querySelector('[data-wms-note]');
+			var noteRow = body.querySelector('[data-wms-note-row]');
+			if (noteEl) {
+				noteEl.textContent = '';
+			}
+			if (noteRow) {
+				noteRow.hidden = true;
+			}
 		}
 		if (hint) {
 			hint.hidden = false;

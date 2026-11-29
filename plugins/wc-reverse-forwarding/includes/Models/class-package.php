@@ -27,7 +27,9 @@ class Package {
 	/**
 	 * Fields a buyer may write on create / pending update.
 	 */
-	private const USER_FIELDS = array( 'tracking_number', 'express_company', 'declared_name' );
+	public const NOTE_MAX_LENGTH = 200;
+
+	private const USER_FIELDS = array( 'tracking_number', 'express_company', 'declared_name', 'customer_note' );
 
 	/**
 	 * Full table name.
@@ -78,6 +80,7 @@ class Package {
 				'tracking_number'  => $clean['tracking_number'],
 				'express_company'  => $clean['express_company'],
 				'declared_name'    => $clean['declared_name'],
+				'customer_note'    => $clean['customer_note'],
 				'status'           => self::STATUS_PENDING,
 				'weight'           => 0,
 				'length'           => 0,
@@ -85,7 +88,7 @@ class Package {
 				'height'           => 0,
 				'shelf_location'   => '',
 			),
-			array( '%d', '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%s' )
+			array( '%d', '%s', '%s', '%s', '%s', '%s', '%f', '%f', '%f', '%f', '%s' )
 		);
 
 		if ( false === $inserted ) {
@@ -163,7 +166,7 @@ class Package {
 				'id'      => $id,
 				'user_id' => self::current_user_id(),
 			),
-			array( '%s', '%s', '%s' ),
+			array( '%s', '%s', '%s', '%s' ),
 			array( '%d', '%d' )
 		);
 
@@ -808,7 +811,20 @@ class Package {
 			'tracking_number' => $tracking,
 			'express_company' => substr( $company, 0, 100 ),
 			'declared_name'   => substr( $name, 0, 255 ),
+			'customer_note'   => self::sanitize_customer_note( (string) ( $input['customer_note'] ?? '' ) ),
 		);
+	}
+
+	/**
+	 * Optional buyer remark, stripped of tags and truncated.
+	 */
+	public static function sanitize_customer_note( string $note ): string {
+		$note = sanitize_textarea_field( $note );
+		if ( function_exists( 'mb_substr' ) ) {
+			return (string) mb_substr( $note, 0, self::NOTE_MAX_LENGTH );
+		}
+
+		return substr( $note, 0, self::NOTE_MAX_LENGTH );
 	}
 
 	/**
@@ -828,6 +844,7 @@ class Package {
 		$row['volume_cm3']       = self::volume_cm3( $row );
 		$row['volume_label']     = self::volume_label( $row );
 		$row['photo_ids']        = self::photo_ids( $row );
+		$row['customer_note']    = isset( $row['customer_note'] ) ? (string) $row['customer_note'] : '';
 
 		return $row;
 	}

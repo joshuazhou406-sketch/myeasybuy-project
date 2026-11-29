@@ -59,6 +59,7 @@ $recent = isset( $recent ) && is_array( $recent ) ? $recent : array();
 					<p data-wms-email></p>
 					<p><?php esc_html_e( '申报品名', 'wc-rf' ); ?>：<span data-wms-name></span></p>
 					<p><?php esc_html_e( '快递公司', 'wc-rf' ); ?>：<span data-wms-company></span></p>
+					<p data-wms-note-row hidden><?php esc_html_e( '客户备注', 'wc-rf' ); ?>：<span data-wms-note></span></p>
 				</div>
 			</div>
 

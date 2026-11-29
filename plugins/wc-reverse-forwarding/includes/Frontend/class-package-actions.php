@@ -94,6 +94,7 @@ class Package_Actions {
 				'tracking_number' => wp_unslash( $_POST['tracking_number'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Missing
 				'express_company' => $company,
 				'declared_name'   => wp_unslash( $_POST['declared_name'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Missing
+				'customer_note'   => wp_unslash( $_POST['customer_note'] ?? '' ), // phpcs:ignore WordPress.Security.NonceVerification.Missing
 			)
 		);
 

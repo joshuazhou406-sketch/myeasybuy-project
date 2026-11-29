@@ -67,6 +67,12 @@ $nonce_name   = isset( $nonce_name ) ? (string) $nonce_name : 'wc_rf_declare_non
 			<input type="text" name="declared_name" id="wc-rf-declared-name" required maxlength="255" placeholder="<?php esc_attr_e( '例如：服装、化妆品、数码配件', 'wc-rf' ); ?>" />
 		</div>
 
+		<div class="wc-rf-fc-form__field">
+			<label for="wc-rf-customer-note"><?php esc_html_e( '备注', 'wc-rf' ); ?></label>
+			<textarea name="customer_note" id="wc-rf-customer-note" rows="3" maxlength="200" placeholder="<?php esc_attr_e( '例如：易碎品请加固、内有多件、需合箱等', 'wc-rf' ); ?>"></textarea>
+			<p class="wc-rf-fc-form__hint"><?php esc_html_e( '选填，最多 200 字。仓库入库时可以看到这条备注。', 'wc-rf' ); ?></p>
+		</div>
+
 		<?php
 		if ( class_exists( 'MyEasyBuy_Policy_Consent' ) ) {
 			MyEasyBuy_Policy_Consent::render_forwarding_notice();

@@ -556,7 +556,8 @@ body.wc-rf-fc-page {
 }
 
 .wc-rf-fc .wc-rf-fc-form input[type="text"],
-.wc-rf-fc .wc-rf-fc-form select {
+.wc-rf-fc .wc-rf-fc-form select,
+.wc-rf-fc .wc-rf-fc-form textarea {
 	display: block;
 	width: 100%;
 	min-height: 44px;
@@ -573,10 +574,30 @@ body.wc-rf-fc-page {
 }
 
 .wc-rf-fc .wc-rf-fc-form input[type="text"]:focus,
-.wc-rf-fc .wc-rf-fc-form select:focus {
+.wc-rf-fc .wc-rf-fc-form select:focus,
+.wc-rf-fc .wc-rf-fc-form textarea:focus {
 	border-color: var(--fc-orange) !important;
 	outline: 0;
 	box-shadow: 0 0 0 3px rgba(255, 126, 33, 0.15) !important;
+}
+
+.wc-rf-fc .wc-rf-fc-form textarea {
+	min-height: 88px;
+	resize: vertical;
+	line-height: 1.5;
+}
+
+.wc-rf-fc-form__hint {
+	margin: 6px 0 0;
+	color: var(--fc-muted, #6b7280);
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.wc-rf-fc-table__note {
+	margin-top: 4px;
+	white-space: pre-wrap;
+	word-break: break-word;
 }
 
 .wc-rf-fc-form .wc-rf-btn {

@@ -149,3 +149,8 @@
 		grid-template-columns: 1fr;
 	}
 }
+
+.wc-rf-wms-owner [data-wms-note-row] {
+	white-space: pre-wrap;
+	word-break: break-word;
+}
