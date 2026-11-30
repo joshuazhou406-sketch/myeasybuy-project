@@ -1,6 +1,6 @@
 <?php
 /**
- * OneBound item_get API client (Taobao / JD).
+ * OneBound item_get API client (Taobao / JD / Weidian).
  *
  * @package Product_Purchase_Workflow
  */
@@ -13,13 +13,14 @@ final class PPW_Item_Get {
 
 	const META_KEY    = '_ppw_jd_num_iid';
 	const META_KEY_TB = '_ppw_tb_num_iid';
+	const META_KEY_WD = '_ppw_wd_num_iid';
 
 	/**
 	 * Fetch product detail by num_iid.
 	 *
 	 * @param string               $num_iid   Product ID.
 	 * @param array<string, mixed> $fallback  Optional search-card snapshot.
-	 * @param string               $platform  taobao|jd.
+	 * @param string               $platform  taobao|jd|weidian.
 	 * @return array<string, mixed>|WP_Error
 	 */
 	public static function fetch( string $num_iid, array $fallback = array(), string $platform = PPW_Platform::TAOBAO ) {

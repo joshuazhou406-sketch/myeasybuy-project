@@ -2,8 +2,8 @@
 /**
  * Plugin Name: Product Purchase Workflow
  * Plugin URI:  https://myeasybuy.local
- * Description: Homepage search by keyword, Taobao/Tmall image link, or Taobao/JD product link; open details and sync to WooCommerce.
- * Version:     1.5.15
+ * Description: Homepage search by keyword, Taobao/Tmall image link, or Taobao/JD/Weidian product link; open details and sync to WooCommerce.
+ * Version:     1.5.16
  * Author:      MyEasyBuy
  * Text Domain: product-purchase-workflow
  * Requires PHP: 8.1
@@ -11,7 +11,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'PPW_VERSION', '1.5.15' );
+define( 'PPW_VERSION', '1.5.16' );
 define( 'PPW_PLUGIN_FILE', __FILE__ );
 define( 'PPW_PLUGIN_DIR', plugin_dir_path( __FILE__ ) );
 define( 'PPW_PLUGIN_URL', plugin_dir_url( __FILE__ ) );
@@ -111,6 +111,12 @@ function ppw_maybe_upgrade_settings() {
 		update_option( 'ppw_settings', $merged );
 		update_option( 'ppw_settings_v1515', '1' );
 	}
+
+	// v1.5.16: Weidian (micro) search / item_get URL defaults.
+	if ( get_option( 'ppw_settings_v1516' ) !== '1' ) {
+		update_option( 'ppw_settings', wp_parse_args( get_option( 'ppw_settings', array() ), $defaults ) );
+		update_option( 'ppw_settings_v1516', '1' );
+	}
 }
 
 register_activation_hook( __FILE__, 'ppw_activate' );
@@ -165,6 +171,9 @@ function ppw_default_settings() {
 		'tb_item_get_api_key'    => '',
 		'tb_item_get_api_secret' => '',
 		'tb_item_get_api_url'    => 'https://api-gw.onebound.cn/taobao/item_get_pro',
+		// Weidian (micro). Reuses the existing OneBound key/secret.
+		'wd_api_url'             => 'https://api-gw.onebound.cn/micro/item_search',
+		'wd_item_get_api_url'    => 'https://api-gw.onebound.cn/micro/item_get',
 		// Shared.
 		'base_rate'       => 0.193,
 		'margin'          => 0.03,

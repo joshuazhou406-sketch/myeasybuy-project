@@ -24,11 +24,11 @@ $meb_attr     = $meb_is_home ? 'data-ppw-platform' : 'data-meb-platform';
 				<?php if ( $meb_is_home ) : ?>
 					<input type="search" name="s" class="meb-search__input header-search-input" placeholder="输入商品名称/链接" autocomplete="off" aria-label="搜索商品">
 				<?php else : ?>
-					<input type="search" name="ppw_q" class="meb-search__input" placeholder="输入商品名称/粘贴淘宝、京东链接" autocomplete="off" aria-label="搜索商品" required minlength="2">
+					<input type="search" name="ppw_q" class="meb-search__input" placeholder="输入商品名称/粘贴淘宝、京东、微店链接" autocomplete="off" aria-label="搜索商品" required minlength="2">
 					<input type="hidden" name="ppw_platform" value="<?php echo esc_attr( $meb_platform ); ?>" data-meb-platform-input>
 				<?php endif; ?>
 				<span class="meb-search__platforms" role="tablist" aria-label="商品平台">
-					<?php foreach ( array( 'taobao' => array( '淘', '淘宝' ), 'jd' => array( '京', '京东' ) ) as $meb_key => $meb_label ) : ?>
+					<?php foreach ( array( 'taobao' => array( '淘', '淘宝' ), 'jd' => array( '京', '京东' ), 'weidian' => array( '微', '微店' ) ) as $meb_key => $meb_label ) : ?>
 						<button type="button" class="meb-badge meb-badge--<?php echo esc_attr( $meb_key ); ?><?php echo $meb_key === $meb_platform ? ' is-active' : ''; ?>" <?php echo esc_attr( $meb_attr ); ?>="<?php echo esc_attr( $meb_key ); ?>" role="tab" aria-selected="<?php echo $meb_key === $meb_platform ? 'true' : 'false'; ?>" title="<?php echo esc_attr( $meb_label[1] ); ?>"><?php echo esc_html( $meb_label[0] ); ?></button>
 					<?php endforeach; ?>
 				</span>

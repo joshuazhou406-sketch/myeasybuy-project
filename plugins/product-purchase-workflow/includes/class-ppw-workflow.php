@@ -171,27 +171,40 @@ final class PPW_Link_Parser_Agent {
 		$page      = max( 1, $page );
 		PPW_Logger::info( "[{$this->name}] 搜索 {$this->platform}，关键词: {$keyword}，页码: {$page}，数量: {$page_size}" );
 
-		$params = array(
-			'key'           => $this->api_key,
-			'secret'        => $this->api_secret,
-			'q'             => $keyword,
-			// OneBound JD often 5000s if start/end are non-zero; keep both "0".
-			'start_price'   => (string) self::SEARCH_START_PRICE,
-			'end_price'     => (string) self::SEARCH_END_PRICE,
-			'page'          => (string) $page,
-			'cat'           => '0',
-			'discount_only' => '',
-			'sort'          => '',
-			'seller_info'   => 'no',
-			'nick'          => '',
-			'ppath'         => '',
-			'imgid'         => '',
-			'filter'        => '',
-			'cache'         => 'no',
-			'lang'          => 'zh-CN',
-			'page_size'     => (string) $page_size,
-			'result_type'   => 'json',
-		);
+		if ( PPW_Platform::WEIDIAN === $this->platform ) {
+			// Official micro/item_search documents only q + page.
+			$params = array(
+				'key'         => $this->api_key,
+				'secret'      => $this->api_secret,
+				'q'           => $keyword,
+				'page'        => (string) $page,
+				'cache'       => 'no',
+				'lang'        => 'zh-CN',
+				'result_type' => 'json',
+			);
+		} else {
+			$params = array(
+				'key'           => $this->api_key,
+				'secret'        => $this->api_secret,
+				'q'             => $keyword,
+				// OneBound JD often 5000s if start/end are non-zero; keep both "0".
+				'start_price'   => (string) self::SEARCH_START_PRICE,
+				'end_price'     => (string) self::SEARCH_END_PRICE,
+				'page'          => (string) $page,
+				'cat'           => '0',
+				'discount_only' => '',
+				'sort'          => '',
+				'seller_info'   => 'no',
+				'nick'          => '',
+				'ppath'         => '',
+				'imgid'         => '',
+				'filter'        => '',
+				'cache'         => 'no',
+				'lang'          => 'zh-CN',
+				'page_size'     => (string) $page_size,
+				'result_type'   => 'json',
+			);
+		}
 
 		$servers    = PPW_Platform::search_servers( $this->api_url, $this->platform );
 		$last_error = null;
@@ -238,6 +251,13 @@ final class PPW_Link_Parser_Agent {
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
 	public function search_products_by_image( string $image_source, int $page_size = 20, int $page = 1 ) {
+		if ( PPW_Platform::WEIDIAN === $this->platform ) {
+			return new WP_Error(
+				'ppw_weidian_no_image_search',
+				__( '微店暂不支持以图搜图。请输入关键词，或粘贴 weidian.com 商品链接。', 'product-purchase-workflow' )
+			);
+		}
+
 		if ( empty( $this->api_key ) || empty( $this->api_secret ) ) {
 			return new WP_Error(
 				'ppw_missing_credentials',

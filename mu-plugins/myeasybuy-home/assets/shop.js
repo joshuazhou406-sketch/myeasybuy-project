@@ -17,7 +17,7 @@
 	};
 
 	function looksLikeUrl(value) {
-		return /^https?:\/\//i.test(value) || /(taobao\.com|tmall\.(com|hk)|tb\.cn|jd\.(com|hk))/i.test(value);
+		return /^https?:\/\//i.test(value) || /(taobao\.com|tmall\.(com|hk)|tb\.cn|jd\.(com|hk)|weidian\.com)/i.test(value);
 	}
 
 	function setStatus(text, isError) {

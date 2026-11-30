@@ -1,6 +1,6 @@
 <?php
 /**
- * Marketplace platform helpers (Taobao / JD).
+ * Marketplace platform helpers (Taobao / JD / Weidian).
  *
  * @package Product_Purchase_Workflow
  */
@@ -11,14 +11,27 @@ defined( 'ABSPATH' ) || exit;
 
 final class PPW_Platform {
 
-	public const TAOBAO = 'taobao';
-	public const JD     = 'jd';
+	public const TAOBAO  = 'taobao';
+	public const JD      = 'jd';
+	public const WEIDIAN = 'weidian';
+
+	/**
+	 * Supported platform slugs in switcher order.
+	 *
+	 * @return array<int, string>
+	 */
+	public static function all(): array {
+		return array( self::TAOBAO, self::JD, self::WEIDIAN );
+	}
 
 	/**
 	 * Normalize platform slug. Default: taobao.
 	 */
 	public static function normalize( string $platform ): string {
 		$platform = strtolower( trim( $platform ) );
+		if ( in_array( $platform, array( self::WEIDIAN, 'micro', 'wd', 'weidian.com' ), true ) ) {
+			return self::WEIDIAN;
+		}
 		return self::JD === $platform ? self::JD : self::TAOBAO;
 	}
 
@@ -26,7 +39,11 @@ final class PPW_Platform {
 	 * Human label.
 	 */
 	public static function label( string $platform ): string {
-		return self::JD === self::normalize( $platform )
+		$platform = self::normalize( $platform );
+		if ( self::WEIDIAN === $platform ) {
+			return __( '微店', 'product-purchase-workflow' );
+		}
+		return self::JD === $platform
 			? __( 'JD', 'product-purchase-workflow' )
 			: __( 'Taobao', 'product-purchase-workflow' );
 	}
@@ -35,21 +52,33 @@ final class PPW_Platform {
 	 * Product ID meta key for WC sync.
 	 */
 	public static function meta_num_iid( string $platform ): string {
-		return self::JD === self::normalize( $platform ) ? '_ppw_jd_num_iid' : '_ppw_tb_num_iid';
+		$platform = self::normalize( $platform );
+		if ( self::WEIDIAN === $platform ) {
+			return '_ppw_wd_num_iid';
+		}
+		return self::JD === $platform ? '_ppw_jd_num_iid' : '_ppw_tb_num_iid';
 	}
 
 	/**
 	 * Source URL meta key.
 	 */
 	public static function meta_source_url( string $platform ): string {
-		return self::JD === self::normalize( $platform ) ? '_ppw_jd_source_url' : '_ppw_tb_source_url';
+		$platform = self::normalize( $platform );
+		if ( self::WEIDIAN === $platform ) {
+			return '_ppw_wd_source_url';
+		}
+		return self::JD === $platform ? '_ppw_jd_source_url' : '_ppw_tb_source_url';
 	}
 
 	/**
 	 * WC SKU prefix.
 	 */
 	public static function sku_prefix( string $platform ): string {
-		return self::JD === self::normalize( $platform ) ? 'jd-' : 'tb-';
+		$platform = self::normalize( $platform );
+		if ( self::WEIDIAN === $platform ) {
+			return 'wd-';
+		}
+		return self::JD === $platform ? 'jd-' : 'tb-';
 	}
 
 	/**
@@ -57,7 +86,11 @@ final class PPW_Platform {
 	 */
 	public static function default_item_url( string $platform, string $num_iid ): string {
 		$num_iid = preg_replace( '/\D/', '', $num_iid ) ?: $num_iid;
-		if ( self::JD === self::normalize( $platform ) ) {
+		$platform = self::normalize( $platform );
+		if ( self::WEIDIAN === $platform ) {
+			return 'https://weidian.com/item.html?itemID=' . $num_iid;
+		}
+		if ( self::JD === $platform ) {
 			return 'https://item.jd.com/' . $num_iid . '.html';
 		}
 		return 'https://item.taobao.com/item.htm?id=' . $num_iid;
@@ -76,15 +109,15 @@ final class PPW_Platform {
 			return true;
 		}
 
-		// Scheme-less paste: item.jd.com/... or detail.tmall.com/...
+		// Scheme-less paste: item.jd.com/... , detail.tmall.com/... , weidian.com/item.html?itemID=...
 		return (bool) preg_match(
-			'#(?:^|://|www\.)?(?:item\.|detail\.|product\.|m\.|a\.m\.|u\.|e\.)?(?:jd\.(?:com|hk)|taobao\.com|tmall\.(?:com|hk)|tb\.cn|tmall\.tv)#i',
+			'#(?:^|://|www\.)?(?:item\.|detail\.|product\.|m\.|a\.m\.|u\.|e\.|k\.)?(?:jd\.(?:com|hk)|taobao\.com|tmall\.(?:com|hk)|tb\.cn|tmall\.tv|weidian\.com)#i',
 			$input
 		);
 	}
 
 	/**
-	 * Parse a Taobao / JD product URL into platform + item id.
+	 * Parse a Taobao / JD / Weidian product URL into platform + item id.
 	 *
 	 * Follows common short-link redirects (m.tb.cn, u.jd.com) when needed.
 	 *
@@ -150,15 +183,26 @@ final class PPW_Platform {
 
 		$is_jd = (bool) preg_match( '/(?:^|\.)jd\.(?:com|hk)$/i', $host );
 		$is_tb = (bool) preg_match( '/(?:^|\.)(?:taobao\.com|tmall\.com|tmall\.hk|tb\.cn|tmall\.tv)$/i', $host );
+		$is_wd = (bool) preg_match( '/(?:^|\.)weidian\.com$/i', $host );
 
-		if ( ! $is_jd && ! $is_tb ) {
+		if ( ! $is_jd && ! $is_tb && ! $is_wd ) {
 			return null;
 		}
 
-		$platform = $is_jd ? self::JD : self::TAOBAO;
+		$platform = $is_wd ? self::WEIDIAN : ( $is_jd ? self::JD : self::TAOBAO );
 		$num_iid  = '';
 
-		if ( $is_jd ) {
+		if ( $is_wd ) {
+			foreach ( array( 'itemID', 'itemId', 'item_id', 'num_iid', 'id' ) as $key ) {
+				if ( ! empty( $query[ $key ] ) && preg_match( '/^\d{5,}$/', (string) $query[ $key ] ) ) {
+					$num_iid = (string) $query[ $key ];
+					break;
+				}
+			}
+			if ( '' === $num_iid && preg_match( '#/(?:item|detail)[^/]*/(\d{5,})#i', $path, $m ) ) {
+				$num_iid = $m[1];
+			}
+		} elseif ( $is_jd ) {
 			foreach ( array( 'sku', 'wareId', 'wareid', 'productId', 'id' ) as $key ) {
 				if ( ! empty( $query[ $key ] ) && preg_match( '/^\d{5,}$/', (string) $query[ $key ] ) ) {
 					$num_iid = (string) $query[ $key ];
@@ -352,6 +396,23 @@ final class PPW_Platform {
 		$settings = get_option( 'ppw_settings', ppw_default_settings() );
 		$platform = self::normalize( $platform );
 
+		if ( self::WEIDIAN === $platform ) {
+			$key    = trim( (string) ( $settings['tb_api_key'] ?? '' ) );
+			$secret = trim( (string) ( $settings['tb_api_secret'] ?? '' ) );
+			if ( '' === $key ) {
+				$key = trim( (string) ( $settings['api_key'] ?? '' ) );
+			}
+			if ( '' === $secret ) {
+				$secret = trim( (string) ( $settings['api_secret'] ?? '' ) );
+			}
+
+			return array(
+				'key'    => $key,
+				'secret' => $secret,
+				'url'    => (string) ( $settings['wd_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_search' ),
+			);
+		}
+
 		if ( self::JD === $platform ) {
 			return array(
 				'key'    => trim( (string) ( $settings['api_key'] ?? '' ) ),
@@ -387,7 +448,11 @@ final class PPW_Platform {
 		$platform = self::normalize( $platform );
 		$search   = self::search_credentials( $platform );
 
-		if ( self::JD === $platform ) {
+		if ( self::WEIDIAN === $platform ) {
+			$key    = '';
+			$secret = '';
+			$url    = (string) ( $settings['wd_item_get_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_get' );
+		} elseif ( self::JD === $platform ) {
 			$key    = trim( (string) ( $settings['item_get_api_key'] ?? '' ) );
 			$secret = trim( (string) ( $settings['item_get_api_secret'] ?? '' ) );
 			$url    = (string) ( $settings['item_get_api_url'] ?? 'https://api-gw.onebound.cn/jd/item_get' );
@@ -418,8 +483,17 @@ final class PPW_Platform {
 	 */
 	public static function search_servers( string $configured_url, string $platform ): array {
 		$platform = self::normalize( $platform );
-		$path     = self::JD === $platform ? 'jd/item_search' : 'taobao/item_search';
-		$servers  = array( $configured_url );
+		if ( self::WEIDIAN === $platform ) {
+			// Official micro keyword search; do not fan out to api-1..4 (quota).
+			$servers = array(
+				$configured_url,
+				'https://api-gw.onebound.cn/micro/item_search',
+			);
+			return array_values( array_unique( array_filter( $servers ) ) );
+		}
+
+		$path    = self::JD === $platform ? 'jd/item_search' : 'taobao/item_search';
+		$servers = array( $configured_url );
 
 		foreach ( array( 'api-gw', 'api-1', 'api-2', 'api-3', 'api-4' ) as $host ) {
 			$servers[] = "https://{$host}.onebound.cn/{$path}";
@@ -468,7 +542,15 @@ final class PPW_Platform {
 	 * @return array<int, string>
 	 */
 	public static function item_get_servers( string $configured_url, string $platform ): array {
-		$platform  = self::normalize( $platform );
+		$platform = self::normalize( $platform );
+		if ( self::WEIDIAN === $platform ) {
+			$servers = array(
+				$configured_url,
+				'https://api-gw.onebound.cn/micro/item_get',
+			);
+			return array_values( array_unique( array_filter( $servers ) ) );
+		}
+
 		$endpoints = self::JD === $platform
 			? array( 'jd/item_get', 'jd/item_get_pro' )
 			: array( 'taobao/item_get_pro', 'taobao/item_get' );

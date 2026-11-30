@@ -1,6 +1,6 @@
 <?php
 /**
- * Admin settings for OneBound API and pricing (Taobao + JD).
+ * Admin settings for OneBound API and pricing (Taobao + JD + Weidian).
  *
  * @package Product_Purchase_Workflow
  */
@@ -48,7 +48,7 @@ class PPW_Admin {
 			'ppw_general_section',
 			__( '通用', 'product-purchase-workflow' ),
 			static function () {
-				echo '<p>' . esc_html__( 'The homepage search box accepts a keyword, a Taobao/JD product link, or a pasted Taobao/Tmall image link (alicdn/taobao/tmall). File and photo search is off by default and can be re-enabled below if OneBound supports it again.', 'product-purchase-workflow' ) . '</p>';
+				echo '<p>' . esc_html__( 'The homepage search box accepts a keyword, a Taobao/JD/Weidian product link, or a pasted Taobao/Tmall image link (alicdn/taobao/tmall). File and photo search is off by default and can be re-enabled below if OneBound supports it again.', 'product-purchase-workflow' ) . '</p>';
 			},
 			'ppw-settings'
 		);
@@ -222,6 +222,30 @@ class PPW_Admin {
 		}
 
 		add_settings_section(
+			'ppw_wd_api_section',
+			__( '微店商品搜索 (micro/item_search)', 'product-purchase-workflow' ),
+			static function () {
+				echo '<p>' . esc_html__( 'OneBound 微店关键词搜索。使用上方已配置的同一组 OneBound Key / Secret，无需单独填写。默认 URL：', 'product-purchase-workflow' );
+				echo ' <code>https://api-gw.onebound.cn/micro/item_search</code> / <code>https://api-gw.onebound.cn/micro/item_get</code></p>';
+			},
+			'ppw-settings'
+		);
+
+		foreach ( array(
+			'wd_api_url'          => __( '微店搜索 API URL', 'product-purchase-workflow' ),
+			'wd_item_get_api_url' => __( '微店详情 API URL', 'product-purchase-workflow' ),
+		) as $field_id => $label ) {
+			add_settings_field(
+				'ppw_' . $field_id,
+				$label,
+				array( __CLASS__, 'render_field' ),
+				'ppw-settings',
+				'ppw_wd_api_section',
+				array( 'field_id' => $field_id )
+			);
+		}
+
+		add_settings_section(
 			'ppw_dev_section',
 			__( '开发 / 调试', 'product-purchase-workflow' ),
 			static function () {
@@ -267,6 +291,8 @@ class PPW_Admin {
 			'tb_item_get_api_key'    => sanitize_text_field( (string) ( $input['tb_item_get_api_key'] ?? '' ) ),
 			'tb_item_get_api_secret' => sanitize_text_field( (string) ( $input['tb_item_get_api_secret'] ?? '' ) ),
 			'tb_item_get_api_url'    => esc_url_raw( (string) ( $input['tb_item_get_api_url'] ?? 'https://api-gw.onebound.cn/taobao/item_get_pro' ) ),
+			'wd_api_url'             => esc_url_raw( (string) ( $input['wd_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_search' ) ),
+			'wd_item_get_api_url'    => esc_url_raw( (string) ( $input['wd_item_get_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_get' ) ),
 			'auto_publish_wc'        => ! empty( $input['auto_publish_wc'] ) ? 1 : 0,
 			'base_rate'              => max( 0.0001, (float) ( $input['base_rate'] ?? 0.193 ) ),
 			'margin'                 => max( 0, (float) ( $input['margin'] ?? 0.03 ) ),
@@ -290,12 +316,15 @@ class PPW_Admin {
 				'<select name="ppw_settings[%1$s]" id="ppw_%1$s">
 					<option value="taobao" %2$s>%3$s</option>
 					<option value="jd" %4$s>%5$s</option>
+					<option value="weidian" %6$s>%7$s</option>
 				</select>',
 				esc_attr( $field_id ),
 				selected( 'taobao', (string) $value, false ),
 				esc_html__( '淘宝（默认）', 'product-purchase-workflow' ),
 				selected( 'jd', (string) $value, false ),
-				esc_html__( '京东', 'product-purchase-workflow' )
+				esc_html__( '京东', 'product-purchase-workflow' ),
+				selected( 'weidian', (string) $value, false ),
+				esc_html__( '微店', 'product-purchase-workflow' )
 			);
 			return;
 		}
@@ -352,7 +381,7 @@ class PPW_Admin {
 			return;
 		}
 
-		$url_fields = array( 'api_url', 'item_get_api_url', 'tb_api_url', 'tb_item_get_api_url' );
+		$url_fields = array( 'api_url', 'item_get_api_url', 'tb_api_url', 'tb_item_get_api_url', 'wd_api_url', 'wd_item_get_api_url' );
 		if ( in_array( $field_id, $url_fields, true ) ) {
 			printf(
 				'<input type="url" name="ppw_settings[%1$s]" id="ppw_%1$s" value="%2$s" class="large-text" />',
@@ -417,10 +446,10 @@ class PPW_Admin {
 			<h2><?php esc_html_e( '使用说明', 'product-purchase-workflow' ); ?></h2>
 			<ol>
 				<li><?php esc_html_e( '在 OneBound 注册并获取 API Key / Secret。', 'product-purchase-workflow' ); ?></li>
-				<li><?php esc_html_e( '填写淘宝 / 京东配置并保存（API URL 保持默认即可）。', 'product-purchase-workflow' ); ?></li>
+				<li><?php esc_html_e( '填写淘宝 / 京东配置并保存（API URL 保持默认即可）。微店使用同一组 Key，只需确认微店 API URL。', 'product-purchase-workflow' ); ?></li>
 				<li><?php esc_html_e( 'Image search: paste a Taobao/Tmall image URL (item_search_img, app_ver=2). File/photo upload and upload_img stay disabled until you check “Enable image upload / photo search”.', 'product-purchase-workflow' ); ?></li>
 				<li><?php esc_html_e( '激活「Product Purchase Workflow」插件。', 'product-purchase-workflow' ); ?></li>
-				<li><?php esc_html_e( 'On the homepage, search by keyword, paste a Taobao/JD product link, or paste a Taobao/Tmall image link. Enable the upload toggle above only when OneBound supports file/photo search again.', 'product-purchase-workflow' ); ?></li>
+				<li><?php esc_html_e( 'On the homepage, search by keyword, paste a Taobao/JD/Weidian product link, or paste a Taobao/Tmall image link. Enable the upload toggle above only when OneBound supports file/photo search again.', 'product-purchase-workflow' ); ?></li>
 				<li><?php esc_html_e( '点击商品查看详情；若 WooCommerce 中无该商品会自动上架。', 'product-purchase-workflow' ); ?></li>
 			</ol>
 		</div>

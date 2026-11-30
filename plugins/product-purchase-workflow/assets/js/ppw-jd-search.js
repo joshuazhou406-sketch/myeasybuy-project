@@ -13,9 +13,21 @@
 	var lastImageFile = null;
 	var lastImageUrl = '';
 
+	function normalizePlatform(platform) {
+		platform = String(platform || '').toLowerCase();
+		if (platform === 'weidian' || platform === 'micro' || platform === 'wd') {
+			return 'weidian';
+		}
+		return platform === 'jd' ? 'jd' : 'taobao';
+	}
+
 	function platformLabel(platform) {
+		platform = normalizePlatform(platform);
 		if (ppwSearch.labels && ppwSearch.labels[platform]) {
 			return ppwSearch.labels[platform];
+		}
+		if (platform === 'weidian') {
+			return '微店';
 		}
 		return platform === 'jd' ? 'JD' : 'Taobao';
 	}
@@ -41,11 +53,11 @@
 	}
 
 	function setActivePlatform(platform) {
-		currentPlatform = platform === 'jd' ? 'jd' : 'taobao';
+		currentPlatform = normalizePlatform(platform);
 		getResultsSection().attr('data-platform', currentPlatform);
 		$('[data-ppw-platform]').each(function () {
 			var $btn = $(this);
-			var isActive = $btn.data('ppw-platform') === currentPlatform;
+			var isActive = String($btn.data('ppw-platform') || '') === currentPlatform;
 			$btn.toggleClass('is-active', isActive).attr('aria-selected', isActive ? 'true' : 'false');
 		});
 	}
@@ -54,9 +66,13 @@
 		getResultsSection().toggleClass('is-loading', isLoading);
 
 		if (isLoading) {
+			var loadingText =
+				currentPlatform === 'weidian' && ppwSearch.loadingWeidian
+					? ppwSearch.loadingWeidian
+					: ppwSearch.loading;
 			getResultsContainer().html(
 				'<div class="ppw-jd-loading"><span class="ppw-jd-spinner"></span>' +
-					ppwSearch.loading +
+					loadingText +
 					'</div>'
 			);
 			showSection();
@@ -206,7 +222,7 @@
 		if (/^https?:\/\//i.test(value)) {
 			return true;
 		}
-		return /(?:^|\/\/|www\.)?(?:item\.|detail\.|product\.|m\.|a\.m\.|u\.|e\.)?(?:jd\.(?:com|hk)|taobao\.com|tmall\.(?:com|hk)|tb\.cn)/i.test(
+		return /(?:^|\/\/|www\.)?(?:item\.|detail\.|product\.|m\.|a\.m\.|u\.|e\.|k\.)?(?:jd\.(?:com|hk)|taobao\.com|tmall\.(?:com|hk)|tb\.cn|weidian\.com)/i.test(
 			value
 		);
 	}
@@ -266,7 +282,7 @@
 
 	function isProductPageUrl(value) {
 		value = $.trim(value || '');
-		return /(?:item\.taobao|detail\.tmall|e\.tb\.cn|item\.jd|item\.m\.jd|\/item\.html|\/item\.htm(?:\?|$))/i.test(
+		return /(?:item\.taobao|detail\.tmall|e\.tb\.cn|item\.jd|item\.m\.jd|weidian\.com|\/item\.html|\/item\.htm(?:\?|$))/i.test(
 			value
 		);
 	}
@@ -826,6 +842,17 @@
 		append = !!append;
 		platform = platform || currentPlatform;
 		setActivePlatform(platform);
+		if (currentPlatform === 'weidian') {
+			getResultsSection().addClass('is-visible').removeClass('is-loading');
+			getResultsContainer().html(
+				'<p class="ppw-jd-error">' +
+					(ppwSearch.weidianNoImage ||
+						'微店暂不支持以图搜图。请输入关键词，或粘贴 weidian.com 商品链接。') +
+					'</p>'
+			);
+			showSection();
+			return;
+		}
 
 		lastSearchMode = 'image';
 		lastImageFile = file;
@@ -974,6 +1001,17 @@
 		append = !!append;
 		platform = platform || currentPlatform;
 		setActivePlatform(platform);
+		if (currentPlatform === 'weidian') {
+			getResultsSection().addClass('is-visible').removeClass('is-loading');
+			getResultsContainer().html(
+				'<p class="ppw-jd-error">' +
+					(ppwSearch.weidianNoImage ||
+						'微店暂不支持以图搜图。请输入关键词，或粘贴 weidian.com 商品链接。') +
+					'</p>'
+			);
+			showSection();
+			return;
+		}
 
 		lastSearchMode = 'image';
 		lastImageFile = null;
@@ -1117,6 +1155,15 @@
 			}
 			setActivePlatform(platform);
 			showSection();
+			if (currentPlatform === 'weidian' && lastSearchMode === 'image') {
+				getResultsContainer().html(
+					'<p class="ppw-jd-empty">' +
+						(ppwSearch.weidianNoImage ||
+							'微店暂不支持以图搜图。请输入关键词，或粘贴 weidian.com 商品链接。') +
+						'</p>'
+				);
+				return;
+			}
 			if (lastSearchMode === 'image' && lastImageFile) {
 				searchByImage(lastImageFile, 1, false, currentPlatform);
 				return;

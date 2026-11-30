@@ -1,6 +1,6 @@
 <?php
 /**
- * Shop page — category browsing over live Taobao / JD search (product-purchase-workflow).
+ * Shop page — category browsing over live Taobao / JD / Weidian search (product-purchase-workflow).
  * Header/footer come from parts/ via wp_body_open / wp_footer.
  *
  * @package MyEasyBuy_Home
@@ -152,9 +152,9 @@ $meb_promo_url = is_user_logged_in() ? meb_endpoint_url( 'consolidation' ) : $me
 
 		<section class="meb-shop-top">
 			<form class="meb-shop-search" data-meb-shop-search role="search">
-				<input type="search" class="meb-shop-search__input" name="q" placeholder="请输入商品名称 / 粘贴淘宝、京东商品链接" autocomplete="off" aria-label="搜索商品" minlength="2" required>
+				<input type="search" class="meb-shop-search__input" name="q" placeholder="请输入商品名称 / 粘贴淘宝、京东、微店商品链接" autocomplete="off" aria-label="搜索商品" minlength="2" required>
 				<span class="meb-search__platforms" role="tablist" aria-label="商品平台">
-					<?php foreach ( array( 'taobao' => array( '淘', '淘宝' ), 'jd' => array( '京', '京东' ) ) as $meb_key => $meb_label ) : ?>
+					<?php foreach ( array( 'taobao' => array( '淘', '淘宝' ), 'jd' => array( '京', '京东' ), 'weidian' => array( '微', '微店' ) ) as $meb_key => $meb_label ) : ?>
 						<button type="button" class="meb-badge meb-badge--<?php echo esc_attr( $meb_key ); ?><?php echo $meb_key === $meb_platform ? ' is-active' : ''; ?>" data-meb-shop-platform="<?php echo esc_attr( $meb_key ); ?>" role="tab" aria-selected="<?php echo $meb_key === $meb_platform ? 'true' : 'false'; ?>" title="<?php echo esc_attr( $meb_label[1] ); ?>"><?php echo esc_html( $meb_label[0] ); ?></button>
 					<?php endforeach; ?>
 				</span>

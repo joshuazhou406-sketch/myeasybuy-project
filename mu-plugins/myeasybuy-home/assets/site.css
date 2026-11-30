@@ -307,6 +307,10 @@ body.meb-site .meb-badge--jd.is-active {
 	background: #e1251b !important;
 }
 
+body.meb-site .meb-badge--weidian.is-active {
+	background: #7c3aed !important;
+}
+
 body.meb-site .meb-search__submit,
 body.meb-site .meb-search__submit:hover {
 	height: 32px;
@@ -1266,7 +1270,13 @@ body.meb-site .wf_widget-area .widget-title {
 	}
 
 	.meb-search__platforms {
-		display: none !important;
+		display: inline-flex !important;
+		margin-right: 6px;
+		flex-shrink: 0;
+	}
+
+	body.meb-home .meb-search__platforms {
+		margin-right: 8px;
 	}
 
 	body.meb-site .meb-search .ppw-img-search {

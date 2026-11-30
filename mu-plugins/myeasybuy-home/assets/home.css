@@ -365,9 +365,14 @@ body.meb-home .ppw-jd-results-section {
 	padding: 20px 0 0;
 }
 
-body.meb-home .ppw-jd-results-section:has(.ppw-jd-results:empty),
-body.meb-home .ppw-jd-results-section .ppw-platform-switcher {
+body.meb-home .ppw-jd-results-section:has(.ppw-jd-results:empty) {
 	display: none;
+}
+
+@media (min-width: 769px) {
+	body.meb-home .ppw-jd-results-section .ppw-platform-switcher {
+		display: none;
+	}
 }
 
 body.meb-home .ppw-jd-results-section .wf-container {

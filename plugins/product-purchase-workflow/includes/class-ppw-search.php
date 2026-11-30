@@ -1,6 +1,6 @@
 <?php
 /**
- * Homepage search integration and product display (Taobao / JD).
+ * Homepage search integration and product display (Taobao / JD / Weidian).
  *
  * @package Product_Purchase_Workflow
  */
@@ -73,10 +73,13 @@ class PPW_Search {
 				'platform'        => $platform,
 				'defaultPlatform' => $platform,
 				'labels'          => array(
-					'taobao' => __( 'Taobao', 'product-purchase-workflow' ),
-					'jd'     => __( 'JD', 'product-purchase-workflow' ),
+					'taobao'  => __( 'Taobao', 'product-purchase-workflow' ),
+					'jd'      => __( 'JD', 'product-purchase-workflow' ),
+					'weidian' => __( '微店', 'product-purchase-workflow' ),
 				),
 				'loading'         => __( 'Searching for products…', 'product-purchase-workflow' ),
+				'loadingWeidian'  => __( '正在搜索微店商品，可能需要几秒钟…', 'product-purchase-workflow' ),
+				'weidianNoImage'  => __( '微店暂不支持以图搜图。请输入关键词，或粘贴 weidian.com 商品链接。', 'product-purchase-workflow' ),
 				'loadingMore'     => __( 'Loading more…', 'product-purchase-workflow' ),
 				'noResults'       => __( 'No matching products were found. Please try a different keyword.', 'product-purchase-workflow' ),
 				'error'           => __( 'Search failed. Please try again in a moment.', 'product-purchase-workflow' ),
@@ -89,7 +92,7 @@ class PPW_Search {
 				'linkLoading'     => __( 'Opening that product link…', 'product-purchase-workflow' ),
 				'linkError'       => __( 'Could not open that product link.', 'product-purchase-workflow' ),
 				'linkResolved'    => __( 'Product details loaded from the link.', 'product-purchase-workflow' ),
-				'searchHint'      => __( 'Paste a Taobao/Tmall image link to find similar products, or enter a keyword or product link', 'product-purchase-workflow' ),
+				'searchHint'      => __( '输入关键词，或粘贴淘宝 / 京东 / 微店商品链接，也可以粘贴淘宝/天猫图片链接以图搜图', 'product-purchase-workflow' ),
 				'titleTpl'        => __( 'Results for “%1$s” on %2$s (%3$d items shown)', 'product-purchase-workflow' ),
 				'imgSearchTitle'  => __( 'Image search · %1$s (%2$d items shown)', 'product-purchase-workflow' ),
 				'imgSearching'    => __( 'Recognizing the image and searching for similar products…', 'product-purchase-workflow' ),
@@ -151,8 +154,10 @@ class PPW_Search {
 		echo '<section id="ppw-jd-results-section" class="ppw-jd-results-section wf-py-default" aria-live="polite" data-platform="' . esc_attr( $platform ) . '">';
 		echo '<div class="wf-container">';
 		echo '<div class="ppw-platform-switcher" role="tablist" aria-label="' . esc_attr__( 'Product platform', 'product-purchase-workflow' ) . '">';
-		echo '<button type="button" class="ppw-platform-btn' . ( PPW_Platform::TAOBAO === $platform ? ' is-active' : '' ) . '" data-ppw-platform="taobao" role="tab" aria-selected="' . ( PPW_Platform::TAOBAO === $platform ? 'true' : 'false' ) . '">' . esc_html__( 'Taobao', 'product-purchase-workflow' ) . '</button>';
-		echo '<button type="button" class="ppw-platform-btn' . ( PPW_Platform::JD === $platform ? ' is-active' : '' ) . '" data-ppw-platform="jd" role="tab" aria-selected="' . ( PPW_Platform::JD === $platform ? 'true' : 'false' ) . '">' . esc_html__( 'JD', 'product-purchase-workflow' ) . '</button>';
+		foreach ( PPW_Platform::all() as $slug ) {
+			$is_active = ( $slug === $platform );
+			echo '<button type="button" class="ppw-platform-btn' . ( $is_active ? ' is-active' : '' ) . '" data-ppw-platform="' . esc_attr( $slug ) . '" role="tab" aria-selected="' . ( $is_active ? 'true' : 'false' ) . '">' . esc_html( PPW_Platform::label( $slug ) ) . '</button>';
+		}
 		echo '</div>';
 		echo '<div id="ppw-jd-results" class="ppw-jd-results"></div>';
 		echo '</div>';
@@ -293,6 +298,16 @@ class PPW_Search {
 		$platform = PPW_Platform::normalize(
 			isset( $_POST['platform'] ) ? sanitize_text_field( wp_unslash( (string) $_POST['platform'] ) ) : self::default_platform()
 		);
+
+		if ( PPW_Platform::WEIDIAN === $platform ) {
+			wp_send_json_error(
+				array(
+					'message' => __( '微店暂不支持以图搜图。请输入关键词，或粘贴 weidian.com 商品链接。', 'product-purchase-workflow' ),
+					'called'  => false,
+				),
+				400
+			);
+		}
 
 		$image_source = self::resolve_uploaded_image_source();
 		if ( is_wp_error( $image_source ) ) {
