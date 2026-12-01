@@ -219,10 +219,13 @@
 		if (!value) {
 			return false;
 		}
+		if (/#?\s*微信小店\s*:\/\//.test(value) || /store\.weixin\.qq\.com/i.test(value)) {
+			return true;
+		}
 		if (/^https?:\/\//i.test(value)) {
 			return true;
 		}
-		return /(?:^|\/\/|www\.)?(?:item\.|detail\.|product\.|m\.|a\.m\.|u\.|e\.|k\.)?(?:jd\.(?:com|hk)|taobao\.com|tmall\.(?:com|hk)|tb\.cn|weidian\.com)/i.test(
+		return /(?:^|\/\/|www\.)?(?:item\.|detail\.|product\.|m\.|a\.m\.|u\.|e\.|k\.)?(?:jd\.(?:com|hk)|taobao\.com|tmall\.(?:com|hk)|tb\.cn|weidian\.com|youshop10\.com)/i.test(
 			value
 		);
 	}
@@ -282,7 +285,7 @@
 
 	function isProductPageUrl(value) {
 		value = $.trim(value || '');
-		return /(?:item\.taobao|detail\.tmall|e\.tb\.cn|item\.jd|item\.m\.jd|weidian\.com|\/item\.html|\/item\.htm(?:\?|$))/i.test(
+		return /(?:item\.taobao|detail\.tmall|e\.tb\.cn|item\.jd|item\.m\.jd|weidian\.com|youshop10\.com|\/item\.html|\/item\.htm(?:\?|$)|weidian\.com\/i\/)/i.test(
 			value
 		);
 	}

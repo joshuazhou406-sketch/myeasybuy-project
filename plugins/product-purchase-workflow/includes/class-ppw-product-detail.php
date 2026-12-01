@@ -28,20 +28,20 @@ class PPW_Product_Detail {
 
 		$query = '';
 		if ( isset( $_POST['query'] ) ) {
-			$raw = wp_unslash( (string) $_POST['query'] );
-			$query = PPW_Platform::looks_like_product_url( $raw )
-				? esc_url_raw( $raw )
-				: sanitize_text_field( $raw );
-			// esc_url_raw can empty non-http pastes like item.jd.com/... — keep original trimmed.
-			if ( '' === $query ) {
-				$query = sanitize_text_field( $raw );
-			}
+			// Keep messy share text intact; do not run esc_url_raw on mixed pastes.
+			$query = sanitize_text_field( wp_unslash( (string) $_POST['query'] ) );
 		} elseif ( isset( $_POST['url'] ) ) {
-			$query = esc_url_raw( wp_unslash( (string) $_POST['url'] ) );
+			$url_raw = wp_unslash( (string) $_POST['url'] );
+			$query     = PPW_Platform::looks_like_product_url( $url_raw )
+				? sanitize_text_field( $url_raw )
+				: esc_url_raw( $url_raw );
+			if ( '' === $query ) {
+				$query = sanitize_text_field( $url_raw );
+			}
 		}
 
 		if ( '' === trim( $query ) ) {
-			wp_send_json_error( array( 'message' => __( '请粘贴淘宝或京东商品链接。', 'product-purchase-workflow' ) ), 400 );
+			wp_send_json_error( array( 'message' => __( '请粘贴淘宝、京东或微店商品链接。', 'product-purchase-workflow' ) ), 400 );
 		}
 
 		if ( ! PPW_Platform::looks_like_product_url( $query ) ) {
@@ -54,7 +54,10 @@ class PPW_Product_Detail {
 			);
 		}
 
-		$parsed = PPW_Platform::parse_product_url( $query );
+		$parsed = PPW_Platform::resolve_pasted_input( $query );
+		if ( is_wp_error( $parsed ) ) {
+			wp_send_json_error( array( 'message' => $parsed->get_error_message() ), 400 );
+		}
 		if ( null === $parsed || '' === ( $parsed['num_iid'] ?? '' ) ) {
 			wp_send_json_error(
 				array( 'message' => __( '无法从链接中解析商品 ID，请检查链接是否完整。', 'product-purchase-workflow' ) ),

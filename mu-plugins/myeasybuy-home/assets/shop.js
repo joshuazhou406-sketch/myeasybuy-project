@@ -17,7 +17,11 @@
 	};
 
 	function looksLikeUrl(value) {
-		return /^https?:\/\//i.test(value) || /(taobao\.com|tmall\.(com|hk)|tb\.cn|jd\.(com|hk)|weidian\.com)/i.test(value);
+		value = String(value || '');
+		if (/#?\s*微信小店\s*:\/\//.test(value) || /store\.weixin\.qq\.com/i.test(value)) {
+			return true;
+		}
+		return /^https?:\/\//i.test(value) || /(taobao\.com|tmall\.(com|hk)|tb\.cn|jd\.(com|hk)|weidian\.com|youshop10\.com)/i.test(value);
 	}
 
 	function setStatus(text, isError) {

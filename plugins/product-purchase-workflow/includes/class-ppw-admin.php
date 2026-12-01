@@ -226,14 +226,15 @@ class PPW_Admin {
 			__( '微店商品搜索 (micro/item_search)', 'product-purchase-workflow' ),
 			static function () {
 				echo '<p>' . esc_html__( 'OneBound 微店关键词搜索。使用上方已配置的同一组 OneBound Key / Secret，无需单独填写。默认 URL：', 'product-purchase-workflow' );
-				echo ' <code>https://api-gw.onebound.cn/micro/item_search</code> / <code>https://api-gw.onebound.cn/micro/item_get</code></p>';
+				echo ' <code>https://api-gw.onebound.cn/micro/item_search</code> / <code>https://api-gw.onebound.cn/micro/item_get</code> / <code>https://api-gw.onebound.cn/micro/item_password</code></p>';
 			},
 			'ppw-settings'
 		);
 
 		foreach ( array(
-			'wd_api_url'          => __( '微店搜索 API URL', 'product-purchase-workflow' ),
-			'wd_item_get_api_url' => __( '微店详情 API URL', 'product-purchase-workflow' ),
+			'wd_api_url'               => __( '微店搜索 API URL', 'product-purchase-workflow' ),
+			'wd_item_get_api_url'      => __( '微店详情 API URL', 'product-purchase-workflow' ),
+			'wd_item_password_api_url' => __( '微店口令解析 API URL', 'product-purchase-workflow' ),
 		) as $field_id => $label ) {
 			add_settings_field(
 				'ppw_' . $field_id,
@@ -291,8 +292,9 @@ class PPW_Admin {
 			'tb_item_get_api_key'    => sanitize_text_field( (string) ( $input['tb_item_get_api_key'] ?? '' ) ),
 			'tb_item_get_api_secret' => sanitize_text_field( (string) ( $input['tb_item_get_api_secret'] ?? '' ) ),
 			'tb_item_get_api_url'    => esc_url_raw( (string) ( $input['tb_item_get_api_url'] ?? 'https://api-gw.onebound.cn/taobao/item_get_pro' ) ),
-			'wd_api_url'             => esc_url_raw( (string) ( $input['wd_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_search' ) ),
-			'wd_item_get_api_url'    => esc_url_raw( (string) ( $input['wd_item_get_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_get' ) ),
+			'wd_api_url'                  => esc_url_raw( (string) ( $input['wd_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_search' ) ),
+			'wd_item_get_api_url'         => esc_url_raw( (string) ( $input['wd_item_get_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_get' ) ),
+			'wd_item_password_api_url'    => esc_url_raw( (string) ( $input['wd_item_password_api_url'] ?? 'https://api-gw.onebound.cn/micro/item_password' ) ),
 			'auto_publish_wc'        => ! empty( $input['auto_publish_wc'] ) ? 1 : 0,
 			'base_rate'              => max( 0.0001, (float) ( $input['base_rate'] ?? 0.193 ) ),
 			'margin'                 => max( 0, (float) ( $input['margin'] ?? 0.03 ) ),
@@ -381,7 +383,7 @@ class PPW_Admin {
 			return;
 		}
 
-		$url_fields = array( 'api_url', 'item_get_api_url', 'tb_api_url', 'tb_item_get_api_url', 'wd_api_url', 'wd_item_get_api_url' );
+		$url_fields = array( 'api_url', 'item_get_api_url', 'tb_api_url', 'tb_item_get_api_url', 'wd_api_url', 'wd_item_get_api_url', 'wd_item_password_api_url' );
 		if ( in_array( $field_id, $url_fields, true ) ) {
 			printf(
 				'<input type="url" name="ppw_settings[%1$s]" id="ppw_%1$s" value="%2$s" class="large-text" />',
