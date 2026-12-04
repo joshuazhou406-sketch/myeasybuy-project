@@ -122,11 +122,12 @@ class MyEasyBuy_OMS_Admin {
 			return;
 		}
 
+		$css = MEB_OMS_DIR . 'assets/css/admin.css';
 		wp_enqueue_style(
 			'meb-oms-admin',
 			MEB_OMS_URL . 'assets/css/admin.css',
 			array(),
-			MEB_OMS_VERSION
+			( file_exists( $css ) ? (string) filemtime( $css ) : MEB_OMS_VERSION )
 		);
 		wp_enqueue_script(
 			'meb-oms-admin',
@@ -347,6 +348,7 @@ class MyEasyBuy_OMS_Admin {
 							<th><?php esc_html_e( '客户单号', 'meb-oms' ); ?></th>
 							<th><?php esc_html_e( 'fpxTrackNo', 'meb-oms' ); ?></th>
 							<th><?php esc_html_e( '来源', 'meb-oms' ); ?></th>
+							<th><?php esc_html_e( '收货地址', 'meb-oms' ); ?></th>
 							<th><?php esc_html_e( '状态', 'meb-oms' ); ?></th>
 							<th><?php esc_html_e( '实测', 'meb-oms' ); ?></th>
 							<th><?php esc_html_e( '操作', 'meb-oms' ); ?></th>
@@ -354,7 +356,7 @@ class MyEasyBuy_OMS_Admin {
 					</thead>
 					<tbody>
 					<?php if ( empty( $orders ) ) : ?>
-						<tr><td colspan="6"><?php esc_html_e( '暂无 OMS 单据。国内发货或转运预报后会自动出现。', 'meb-oms' ); ?></td></tr>
+						<tr><td colspan="7"><?php esc_html_e( '暂无 OMS 单据。国内发货或转运预报后会自动出现。', 'meb-oms' ); ?></td></tr>
 					<?php endif; ?>
 					<?php foreach ( $orders as $row ) : ?>
 						<?php
@@ -386,6 +388,7 @@ class MyEasyBuy_OMS_Admin {
 								<?php endif; ?>
 							</td>
 							<td><?php echo esc_html( $source ); ?></td>
+							<td class="meb-oms-address"><?php self::render_delivery_address_cell( $row ); ?></td>
 							<td><span class="meb-oms-badge meb-oms-badge--<?php echo esc_attr( strtolower( $status ) ); ?>"><?php echo esc_html( $labels[ $status ] ?? $status ); ?></span></td>
 							<td><?php echo esc_html( $measure ?: '—' ); ?></td>
 							<td class="meb-oms-actions">
@@ -393,7 +396,7 @@ class MyEasyBuy_OMS_Admin {
 							</td>
 						</tr>
 						<?php if ( ! empty( $row['last_error'] ) ) : ?>
-							<tr class="meb-oms-error-row"><td colspan="6"><?php echo esc_html( (string) $row['last_error'] ); ?></td></tr>
+							<tr class="meb-oms-error-row"><td colspan="7"><?php echo esc_html( (string) $row['last_error'] ); ?></td></tr>
 						<?php endif; ?>
 					<?php endforeach; ?>
 					</tbody>
@@ -462,6 +465,26 @@ class MyEasyBuy_OMS_Admin {
 	}
 
 	/**
+	 * Live delivery address cell for 一段 / 二段 tables.
+	 *
+	 * @param array<string, mixed> $row OMS order.
+	 */
+	private static function render_delivery_address_cell( array $row ): void {
+		$consignee = MyEasyBuy_OMS_Service::instance()->live_consignee_for_row( $row );
+		$display   = MyEasyBuy_OMS_Service::consignee_display_lines( $consignee );
+		if ( empty( $display['filled'] ) ) {
+			echo '<span class="description">' . esc_html__( '客户未填写收货地址', 'meb-oms' ) . '</span>';
+			return;
+		}
+
+		echo '<div class="meb-oms-address__lines">';
+		foreach ( $display['lines'] as $line ) {
+			echo '<div>' . esc_html( (string) $line ) . '</div>';
+		}
+		echo '</div>';
+	}
+
+		/**
 	 * Row action forms.
 	 *
 	 * @param array<string, mixed> $row Order.

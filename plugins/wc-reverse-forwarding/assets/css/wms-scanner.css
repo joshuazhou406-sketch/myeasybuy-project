@@ -154,3 +154,16 @@
 	white-space: pre-wrap;
 	word-break: break-word;
 }
+
+.wc-rf-wms-address {
+	margin-top: 0.45rem;
+	padding-top: 0.4rem;
+	border-top: 1px dashed #c3c4c7;
+	font-size: 13px;
+	line-height: 1.45;
+}
+
+.wc-rf-wms-address strong {
+	display: block;
+	margin-bottom: 0.15rem;
+}

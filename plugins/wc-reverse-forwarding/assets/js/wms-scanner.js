@@ -67,6 +67,23 @@
 		}, 3200);
 	}
 
+	function fillAddress(pkg) {
+		var addrEl = owner.querySelector('[data-wms-address]');
+		if (!addrEl) {
+			return;
+		}
+		addrEl.textContent = '';
+		if (pkg && pkg.delivery_address_filled && pkg.delivery_address_lines && pkg.delivery_address_lines.length) {
+			pkg.delivery_address_lines.forEach(function (line) {
+				var div = document.createElement('div');
+				div.textContent = line;
+				addrEl.appendChild(div);
+			});
+			return;
+		}
+		addrEl.textContent = (pkg && pkg.delivery_address_empty) || '客户未填写收货地址';
+	}
+
 	function setOwner(payload) {
 		var body = owner.querySelector('.wc-rf-wms-owner__body');
 		var hint = owner.querySelector('.wc-rf-wms-owner__hint');
@@ -86,6 +103,7 @@
 				if (missRow) {
 					missRow.hidden = true;
 				}
+				fillAddress(null);
 			}
 			if (unclaimedRow) {
 				unclaimedRow.hidden = false;
@@ -118,6 +136,7 @@
 			if (noteRow) {
 				noteRow.hidden = !note;
 			}
+			fillAddress(pkg);
 		}
 		nameInput.value = pkg.declared_name || '';
 		companyInput.value = pkg.express_company || '';
@@ -168,6 +187,7 @@
 			if (noteRow) {
 				noteRow.hidden = true;
 			}
+			fillAddress(null);
 		}
 		if (hint) {
 			hint.hidden = false;

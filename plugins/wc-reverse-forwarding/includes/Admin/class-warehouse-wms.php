@@ -130,18 +130,20 @@ class Warehouse_Wms {
 			return;
 		}
 
+		$wms_css = WC_RF_PLUGIN_DIR . 'assets/css/wms-scanner.css';
+		$wms_js  = WC_RF_PLUGIN_DIR . 'assets/js/wms-scanner.js';
 		wp_enqueue_style(
 			'wc-rf-wms',
 			plugins_url( 'assets/css/wms-scanner.css', WC_RF_PLUGIN_FILE ),
 			array(),
-			WC_RF_VERSION
+			( file_exists( $wms_css ) ? (string) filemtime( $wms_css ) : WC_RF_VERSION )
 		);
 
 		wp_enqueue_script(
 			'wc-rf-wms',
 			plugins_url( 'assets/js/wms-scanner.js', WC_RF_PLUGIN_FILE ),
 			array(),
-			WC_RF_VERSION,
+			( file_exists( $wms_js ) ? (string) filemtime( $wms_js ) : WC_RF_VERSION ),
 			true
 		);
 
@@ -307,28 +309,57 @@ class Warehouse_Wms {
 		$user    = $user_id > 0 ? get_userdata( $user_id ) : false;
 		$code    = $user_id > 0 ? My_Account::ensure_warehouse_code( $user_id ) : '';
 
+		$address = self::present_delivery_address( $user_id );
+
 		return array(
-			'id'               => (int) $row['id'],
-			'tracking_number'  => (string) $row['tracking_number'],
-			'express_company'  => (string) $row['express_company'],
-			'declared_name'    => (string) $row['declared_name'],
-			'customer_note'    => (string) ( $row['customer_note'] ?? '' ),
-			'status'           => (string) $row['status'],
-			'weight'           => (float) $row['weight'],
-			'length'           => (float) $row['length'],
-			'width'            => (float) $row['width'],
-			'height'           => (float) $row['height'],
-			'shelf_location'   => (string) $row['shelf_location'],
-			'user_id'          => $user_id,
-			'warehouse_code'   => $code,
-			'user_label'       => $user ? $user->display_name : __( '无主认领件', 'wc-rf' ),
-			'user_email'       => $user ? $user->user_email : '',
-			'unclaimed'        => 0 === $user_id,
-			'photo_ids'        => Package::photo_ids( $row ),
+			'id'                       => (int) $row['id'],
+			'tracking_number'          => (string) $row['tracking_number'],
+			'express_company'          => (string) $row['express_company'],
+			'declared_name'            => (string) $row['declared_name'],
+			'customer_note'            => (string) ( $row['customer_note'] ?? '' ),
+			'status'                   => (string) $row['status'],
+			'weight'                   => (float) $row['weight'],
+			'length'                   => (float) $row['length'],
+			'width'                    => (float) $row['width'],
+			'height'                   => (float) $row['height'],
+			'shelf_location'           => (string) $row['shelf_location'],
+			'user_id'                  => $user_id,
+			'warehouse_code'           => $code,
+			'user_label'               => $user ? $user->display_name : __( '无主认领件', 'wc-rf' ),
+			'user_email'               => $user ? $user->user_email : '',
+			'unclaimed'                => 0 === $user_id,
+			'photo_ids'                => Package::photo_ids( $row ),
+			'delivery_address_filled'  => ! empty( $address['filled'] ),
+			'delivery_address_lines'   => $address['lines'],
+			'delivery_address_empty'   => __( '客户未填写收货地址', 'wc-rf' ),
 		);
 	}
 
 	/**
+	 * Live delivery address for the inbound lookup card.
+	 *
+	 * @return array{filled: bool, lines: array<int, string>}
+	 */
+	private static function present_delivery_address( int $user_id ): array {
+		if ( $user_id <= 0 ) {
+			return array(
+				'filled' => false,
+				'lines'  => array(),
+			);
+		}
+
+		if ( class_exists( '\\MyEasyBuy_OMS_Service' ) ) {
+			$consignee = \MyEasyBuy_OMS_Service::instance()->live_consignee_for_user( $user_id );
+			return \MyEasyBuy_OMS_Service::consignee_display_lines( $consignee );
+		}
+
+		return array(
+			'filled' => false,
+			'lines'  => array(),
+		);
+	}
+
+		/**
 	 * @param array<string, mixed> $input Posted fields.
 	 * @return array<string, mixed>|WP_Error
 	 */

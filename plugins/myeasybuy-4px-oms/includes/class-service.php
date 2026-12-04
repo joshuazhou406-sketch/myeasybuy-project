@@ -886,6 +886,203 @@ class MyEasyBuy_OMS_Service {
 	}
 
 	/**
+	 * Live consignee for warehouse display (current profile / WC address, not the OMS snapshot).
+	 *
+	 * @param array<string, mixed> $row OMS order row.
+	 * @return array<string, string>
+	 */
+	public function live_consignee_for_row( array $row ): array {
+		$leg         = (int) ( $row['leg'] ?? 1 );
+		$source_type = (string) ( $row['source_type'] ?? '' );
+		$source_id   = (int) ( $row['source_id'] ?? 0 );
+
+		if ( 2 === $leg ) {
+			if ( self::SOURCE_RF === $source_type && class_exists( '\ReverseForwarding\Models\Consolidation' ) ) {
+				$consolidation = \ReverseForwarding\Models\Consolidation::get( $source_id );
+				if ( $consolidation && ! empty( $consolidation['order_id'] ) ) {
+					$order = wc_get_order( (int) $consolidation['order_id'] );
+					if ( $order ) {
+						$from_order = $this->consignee_from_order( $order );
+						if ( $this->consignee_has_location( $from_order ) ) {
+							return $from_order;
+						}
+					}
+				}
+				if ( $consolidation && ! empty( $consolidation['user_id'] ) ) {
+					return $this->live_consignee_for_user( (int) $consolidation['user_id'] );
+				}
+			}
+			if ( self::SOURCE_WC === $source_type ) {
+				$order = wc_get_order( $source_id );
+				if ( $order ) {
+					$from_order = $this->consignee_from_order( $order );
+					if ( $this->consignee_has_location( $from_order ) ) {
+						return $from_order;
+					}
+					if ( $order->get_user_id() ) {
+						return $this->live_consignee_for_user( (int) $order->get_user_id() );
+					}
+					return $from_order;
+				}
+			}
+			return $this->consignee_for_source( $source_type, $source_id, $row );
+		}
+
+		if ( self::SOURCE_RF === $source_type && class_exists( '\ReverseForwarding\Activator' ) ) {
+			global $wpdb;
+			$table   = \ReverseForwarding\Activator::packages_table();
+			$user_id = (int) $wpdb->get_var( $wpdb->prepare( "SELECT user_id FROM {$table} WHERE id = %d", $source_id ) );
+			if ( $user_id > 0 ) {
+				return $this->live_consignee_for_user( $user_id );
+			}
+		}
+
+		if ( self::SOURCE_WC === $source_type ) {
+			$order = wc_get_order( $source_id );
+			if ( $order ) {
+				$from_order = $this->consignee_from_order( $order );
+				if ( $this->consignee_has_location( $from_order ) ) {
+					return $from_order;
+				}
+				if ( $order->get_user_id() ) {
+					return $this->live_consignee_for_user( (int) $order->get_user_id() );
+				}
+				return $from_order;
+			}
+		}
+
+		return array();
+	}
+
+	/**
+	 * Live consignee from the customer's default profile address or WC shipping.
+	 *
+	 * @return array<string, string>
+	 */
+	public function live_consignee_for_user( int $user_id ): array {
+		if ( $user_id <= 0 ) {
+			return array();
+		}
+
+		$from_profile = $this->consignee_from_profile( $user_id );
+		if ( $this->consignee_has_location( $from_profile ) ) {
+			return $from_profile;
+		}
+
+		$user    = new WC_Customer( $user_id );
+		$country = $user->get_shipping_country() ?: $user->get_billing_country() ?: (string) ( $this->get_settings()['country_code'] ?? 'CA' );
+
+		return $this->consignee_from_customer( $user, (string) $country );
+	}
+
+	/**
+	 * Whether a consignee has a usable delivery location.
+	 *
+	 * @param array<string, mixed> $consignee Consignee.
+	 */
+	public function consignee_has_location( array $consignee ): bool {
+		return '' !== trim( (string) ( $consignee['addressDetail'] ?? '' ) )
+			|| '' !== trim( (string) ( $consignee['cityName'] ?? '' ) )
+			|| '' !== trim( (string) ( $consignee['postCode'] ?? '' ) );
+	}
+
+	/**
+	 * Display lines for a consignee: name, phone, street, city/province/postcode, country.
+	 *
+	 * @param array<string, mixed> $consignee Consignee.
+	 * @return array{filled: bool, lines: array<int, string>}
+	 */
+	public static function consignee_display_lines( array $consignee ): array {
+		if ( ! self::instance()->consignee_has_location( $consignee ) ) {
+			return array(
+				'filled' => false,
+				'lines'  => array(),
+			);
+		}
+
+		$lines     = array();
+		$name      = trim( (string) ( $consignee['fullName'] ?? '' ) );
+		$phone     = trim( (string) ( $consignee['phone'] ?? '' ) );
+		$street    = trim( (string) ( $consignee['addressDetail'] ?? '' ) );
+		$city_line = trim(
+			implode(
+				' ',
+				array_filter(
+					array(
+						trim( (string) ( $consignee['cityName'] ?? '' ) ),
+						trim( (string) ( $consignee['stateName'] ?? '' ) ),
+						trim( (string) ( $consignee['postCode'] ?? '' ) ),
+					)
+				)
+			)
+		);
+		$country = trim( (string) ( $consignee['countryCode'] ?? '' ) );
+
+		if ( '' !== $name ) {
+			$lines[] = $name;
+		}
+		if ( '' !== $phone ) {
+			$lines[] = $phone;
+		}
+		if ( '' !== $street ) {
+			$lines[] = $street;
+		}
+		if ( '' !== $city_line ) {
+			$lines[] = $city_line;
+		}
+		if ( '' !== $country ) {
+			$lines[] = $country;
+		}
+
+		return array(
+			'filled' => array() !== $lines,
+			'lines'  => $lines,
+		);
+	}
+
+	/**
+	 * Default row from `_myeasybuy_shipping_addresses`.
+	 *
+	 * @return array<string, string>
+	 */
+	private function consignee_from_profile( int $user_id ): array {
+		$stored = get_user_meta( $user_id, '_myeasybuy_shipping_addresses', true );
+		if ( ! is_array( $stored ) || array() === $stored ) {
+			return array();
+		}
+
+		$default = null;
+		foreach ( $stored as $address ) {
+			if ( ! is_array( $address ) ) {
+				continue;
+			}
+			if ( 'yes' === (string) ( $address['is_default'] ?? '' ) ) {
+				$default = $address;
+				break;
+			}
+		}
+		if ( null === $default ) {
+			$default = is_array( $stored[0] ?? null ) ? $stored[0] : null;
+		}
+		if ( null === $default ) {
+			return array();
+		}
+
+		$user = new WC_Customer( $user_id );
+
+		return array(
+			'fullName'      => (string) ( $default['name'] ?? '' ),
+			'countryCode'   => (string) ( $default['country'] ?? '' ),
+			'stateName'     => (string) ( $default['state'] ?? '' ),
+			'cityName'      => (string) ( $default['city'] ?? '' ),
+			'postCode'      => (string) ( $default['postcode'] ?? '' ),
+			'phone'         => (string) ( $default['phone'] ?? '' ),
+			'email'         => (string) $user->get_email(),
+			'addressDetail' => (string) ( $default['address'] ?? '' ),
+		);
+	}
+
+	/**
 	 * Consignee from WC order.
 	 *
 	 * @return array<string, string>
