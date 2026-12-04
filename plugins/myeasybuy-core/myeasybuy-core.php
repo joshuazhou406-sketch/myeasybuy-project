@@ -26,6 +26,7 @@ require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-rest-api.php';
 require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-registration.php';
 require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-registration-guard.php';
 require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-policy-consent.php';
+require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-checkout-address.php';
 require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-login-required.php';
 require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-consolidation.php';
 require_once MYEASYBUY_CORE_DIR . 'includes/class-myeasybuy-customer-consolidation.php';
@@ -99,6 +100,7 @@ final class MyEasyBuy_Core {
 		MyEasyBuy_Registration::init();
 		MyEasyBuy_Registration_Guard::init();
 		MyEasyBuy_Policy_Consent::init();
+		MyEasyBuy_Checkout_Address::init();
 		MyEasyBuy_Login_Required::init();
 		MyEasyBuy_Consolidation::init();
 		MyEasyBuy_Customer_Consolidation::init();
