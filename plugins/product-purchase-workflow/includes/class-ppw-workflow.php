@@ -208,14 +208,21 @@ final class PPW_Link_Parser_Agent {
 
 		$servers    = PPW_Platform::search_servers( $this->api_url, $this->platform );
 		$last_error = null;
+		$api_name   = $this->keyword_search_api_name();
 
 		foreach ( $servers as $server_base ) {
 			$url = rtrim( $server_base, '/' ) . '/?' . http_build_query( $params );
 
 			try {
-				$result = $this->request_and_parse( $url, $page_size );
+				$result = $this->request_and_parse( $url, $page_size, $api_name );
 				if ( is_wp_error( $result ) ) {
 					$last_error = $result;
+					$data       = $result->get_error_data();
+					$code       = is_array( $data ) ? (string) ( $data['onebound_code'] ?? '' ) : '';
+					// Do not fan out across backup hosts for these OneBound codes.
+					if ( self::is_terminal_keyword_error_code( $code ) ) {
+						break;
+					}
 					continue;
 				}
 				return $result;
@@ -335,10 +342,10 @@ final class PPW_Link_Parser_Agent {
 						$query = $params;
 						unset( $query['imgid'] );
 						$url    = rtrim( $server_base, '/' ) . '/?' . http_build_query( $query );
-						$result = $this->request_and_parse_post( $url, $body, $page_size );
+						$result = $this->request_and_parse_post( $url, $body, $page_size, $this->image_search_api_name() );
 					} else {
 						$url    = rtrim( $server_base, '/' ) . '/?' . http_build_query( $params );
-						$result = $this->request_and_parse( $url, $page_size );
+						$result = $this->request_and_parse( $url, $page_size, $this->image_search_api_name() );
 					}
 
 					if ( is_wp_error( $result ) ) {
@@ -1188,7 +1195,7 @@ final class PPW_Link_Parser_Agent {
 							continue;
 						}
 
-						$error = self::parse_api_error( $data );
+						$error = self::parse_api_error( $data, $this->upload_img_api_name() );
 						if ( is_wp_error( $error ) ) {
 							$last_error = $error;
 							$data_code  = $error->get_error_data();
@@ -1667,19 +1674,138 @@ final class PPW_Link_Parser_Agent {
 	}
 
 	/**
+	 * OneBound API name for the current keyword search.
+	 */
+	private function keyword_search_api_name(): string {
+		if ( PPW_Platform::WEIDIAN === $this->platform ) {
+			return 'micro/item_search';
+		}
+		if ( PPW_Platform::JD === $this->platform ) {
+			return 'jd/item_search';
+		}
+		return 'taobao/item_search';
+	}
+
+	/**
+	 * OneBound API name for the current image search.
+	 */
+	private function image_search_api_name(): string {
+		return PPW_Platform::JD === $this->platform ? 'jd/item_search_img' : 'taobao/item_search_img';
+	}
+
+	/**
+	 * OneBound API name for the current upload_img call.
+	 */
+	private function upload_img_api_name(): string {
+		return PPW_Platform::JD === $this->platform ? 'jd/upload_img' : 'taobao/upload_img';
+	}
+
+	/**
+	 * Whether this OneBound call is item_search_img (not keyword item_search).
+	 */
+	private static function is_image_search_api( string $api_name ): bool {
+		return false !== strpos( $api_name, 'item_search_img' );
+	}
+
+	/**
+	 * Keyword-search OneBound codes that should not be retried on backup hosts.
+	 */
+	private static function is_terminal_keyword_error_code( string $code ): bool {
+		return in_array( $code, array( '5000', '4005', '4006', '4007', '4013', '4016' ), true );
+	}
+
+	/**
+	 * Detect Chinese UI via locale or the wtranslator language cookie.
+	 */
+	private static function is_chinese_ui(): bool {
+		$candidates = array();
+		if ( function_exists( 'determine_locale' ) ) {
+			$candidates[] = determine_locale();
+		}
+		if ( function_exists( 'get_locale' ) ) {
+			$candidates[] = get_locale();
+		}
+		if ( function_exists( 'get_user_locale' ) && is_user_logged_in() ) {
+			$candidates[] = get_user_locale();
+		}
+		if ( isset( $_COOKIE['wtranslator_lang'] ) ) { // phpcs:ignore WordPress.Security.ValidatedSanitizedInput.InputNotSanitized
+			$candidates[] = sanitize_text_field( wp_unslash( (string) $_COOKIE['wtranslator_lang'] ) );
+		}
+
+		foreach ( $candidates as $code ) {
+			$norm = strtolower( str_replace( '-', '_', (string) $code ) );
+			if ( str_starts_with( $norm, 'zh' ) ) {
+				return true;
+			}
+		}
+
+		return false;
+	}
+
+	/**
+	 * Short customer message for a keyword / micro item_search 5000.
+	 */
+	private static function keyword_search_unavailable_message( string $code = '' ): string {
+		if ( self::is_chinese_ui() ) {
+			$message = '搜索暂时失败，请稍后重试';
+			return '' !== $code ? $message . '（' . $code . '）' : $message;
+		}
+
+		$message = __( 'Search is temporarily unavailable, please try again later.', 'product-purchase-workflow' );
+		return '' !== $code ? $message . ' (' . $code . ')' : $message;
+	}
+
+	/**
+	 * Log OneBound error metadata without credentials.
+	 *
+	 * @param array<string, mixed> $data API JSON.
+	 */
+	private static function log_onebound_error( string $api_name, array $data ): void {
+		$safe = array(
+			'api'        => $api_name,
+			'error_code' => isset( $data['error_code'] ) ? (string) $data['error_code'] : '',
+			'reason'     => isset( $data['reason'] ) ? (string) $data['reason'] : '',
+			'request_id' => isset( $data['request_id'] ) ? (string) $data['request_id'] : '',
+			'api_info'   => isset( $data['api_info'] ) ? (string) $data['api_info'] : '',
+		);
+
+		foreach ( $safe as $key => $value ) {
+			$value = preg_replace( '/(?i)((?:api_)?(?:key|secret))=[^\s&]+/', '$1=[REDACTED]', $value );
+			if ( is_string( $value ) && strlen( $value ) > 300 ) {
+				$value = substr( $value, 0, 300 ) . '…';
+			}
+			$safe[ $key ] = $value;
+		}
+
+		PPW_Logger::error( '[onebound] ' . wp_json_encode( $safe, JSON_UNESCAPED_UNICODE ) );
+	}
+
+	/**
 	 * Detect OneBound API-level errors.
 	 *
-	 * @param array<string, mixed> $data Parsed JSON.
+	 * @param array<string, mixed> $data     Parsed JSON.
+	 * @param string               $api_name OneBound API path, e.g. taobao/item_search.
 	 * @return true|WP_Error
 	 */
-	private static function parse_api_error( array $data ) {
+	private static function parse_api_error( array $data, string $api_name = '' ) {
 		if ( ! empty( $data['error_code'] ) && '0000' === (string) $data['error_code'] ) {
 			return true;
 		}
 
 		if ( ! empty( $data['error'] ) ) {
+			$code = ! empty( $data['error_code'] ) ? (string) $data['error_code'] : '';
+			self::log_onebound_error( $api_name, $data );
+
+			// Keyword / micro item_search 5000 is an upstream data error, not a bad image.
+			if ( '5000' === $code && ! self::is_image_search_api( $api_name ) ) {
+				return new WP_Error(
+					'ppw_onebound_error',
+					self::keyword_search_unavailable_message( $code ),
+					array( 'onebound_code' => $code )
+				);
+			}
+
 			$message = self::sanitize_api_error_message( (string) $data['error'] );
-			$code    = ! empty( $data['error_code'] ) ? (string) $data['error_code'] : '';
 			// If sanitizer already produced a user-facing message with code, keep it.
 			if ( '' !== $code && false === strpos( $message, '(code:' ) && false === strpos( $message, 'code:' ) ) {
 				$message .= ' (code: ' . $code . ')';
@@ -1687,14 +1813,14 @@ final class PPW_Link_Parser_Agent {
 			if ( '4005' === $code || false !== strpos( $message, '无权访问' ) ) {
 				$message .= ' ' . __( 'This OneBound API is not enabled (Taobao needs item_search_img and upload_img; JD needs the JD equivalents).', 'product-purchase-workflow' );
 			}
-			if ( '5000' === $code ) {
-				// Do not assume every JD 5000 is item_search_img — keyword item_search can also 5000.
+			if ( '5000' === $code && self::is_image_search_api( $api_name ) ) {
 				$message .= ' ' . __( 'Common causes: the image URL is not fetchable (use a Taobao/Tmall CDN URL or upload the photo), the format must be JPG/PNG, or there is no match.', 'product-purchase-workflow' );
 			}
 			return new WP_Error( 'ppw_onebound_error', $message, array( 'onebound_code' => $code ) );
 		}
 
 		if ( isset( $data['success'] ) && ( 0 === (int) $data['success'] || '0' === $data['success'] ) ) {
+			self::log_onebound_error( $api_name, $data );
 			$message = self::sanitize_api_error_message(
 				(string) ( $data['reason'] ?? __( 'OneBound API 请求失败。', 'product-purchase-workflow' ) )
 			);
@@ -1710,7 +1836,7 @@ final class PPW_Link_Parser_Agent {
 	 *
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
-	private function request_and_parse( string $url, int $page_size ) {
+	private function request_and_parse( string $url, int $page_size, string $api_name = '' ) {
 		$response = wp_remote_get(
 			$url,
 			array(
@@ -1724,7 +1850,7 @@ final class PPW_Link_Parser_Agent {
 			)
 		);
 
-		return $this->parse_search_response( $response, $page_size );
+		return $this->parse_search_response( $response, $page_size, $api_name );
 	}
 
 	/**
@@ -1733,7 +1859,7 @@ final class PPW_Link_Parser_Agent {
 	 * @param array<string, string> $body Form body.
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
-	private function request_and_parse_post( string $url, array $body, int $page_size ) {
+	private function request_and_parse_post( string $url, array $body, int $page_size, string $api_name = '' ) {
 		$encoded = array();
 		foreach ( $body as $k => $v ) {
 			$encoded[] = rawurlencode( (string) $k ) . '=' . rawurlencode( (string) $v );
@@ -1754,7 +1880,7 @@ final class PPW_Link_Parser_Agent {
 			)
 		);
 
-		return $this->parse_search_response( $response, $page_size );
+		return $this->parse_search_response( $response, $page_size, $api_name );
 	}
 
 	/**
@@ -1763,7 +1889,7 @@ final class PPW_Link_Parser_Agent {
 	 * @param array|WP_Error $response wp_remote_* response.
 	 * @return array<int, array<string, mixed>>|WP_Error
 	 */
-	private function parse_search_response( $response, int $page_size ) {
+	private function parse_search_response( $response, int $page_size, string $api_name = '' ) {
 		if ( is_wp_error( $response ) ) {
 			PPW_Logger::error( "[{$this->name}] 请求失败: " . $response->get_error_message() );
 			return $response;
@@ -1784,7 +1910,7 @@ final class PPW_Link_Parser_Agent {
 		}
 
 		$data  = json_decode( $body, true, 512, JSON_THROW_ON_ERROR );
-		$error = self::parse_api_error( $data );
+		$error = self::parse_api_error( $data, $api_name );
 
 		if ( is_wp_error( $error ) ) {
 			PPW_Logger::error( "[{$this->name}] API 错误: " . $error->get_error_message() );
